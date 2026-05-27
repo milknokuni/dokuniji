@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>同訓異字クイズゲーム</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            text-align: center;
+        }
+        h1 {
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        .button {
+            padding: 15px 20px;
+            font-size: 1.5em;
+            margin: 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: #ffcc00;
+            transition: background-color 0.3s;
+        }
+        .button:hover {
+            background-color: #ffbb00;
+        }
+        .progress {
+            width: 80%;
+            height: 30px;
+            background-color: #e0e0e0;
+            margin: 20px auto;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: #76c7c0;
+            width: 0;
+            transition: width 0.5s;
+        }
+        .result {
+            font-size: 1.5em;
+            margin: 20px;
+        }
+        .explanation {
+            margin: 20px 0;
+            font-size: 1.2em;
+        }
+        .completed {
+            font-size: 2em;
+            color: #4CAF50;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1>同訓異字クイズゲーム</h1>
+        <button class="button" onclick="startGame()">スタート</button>
+    </div>
+
+    <div id="quiz-screen" style="display: none;">
+        <h1>問題 <span id="question-number"></span> / 31</h1>
+        <div class="progress">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <h2 id="question"></h2>
+        <div id="options"></div>
+        <div class="explanation" id="explanation" style="display: none;"></div>
+    </div>
+
+    <div id="result-screen" style="display: none;">
+        <h1>結果</h1>
+        <div class="result">得点: <span id="score"></span></div>
+        <div class="result">正答数: <span id="correct-answers"></span></div>
+        <div class="result">正答率: <span id="accuracy"></span>%</div>
+        <button class="button" onclick="retry()">最初からやり直す</button>
+    </div>
+
+    <script>
+        const questions = [
+            { question: "連絡をたつ", options: ["断つ", "裁つ", "絶つ"], answer: "絶つ", explanation: "連絡・関係などをなくすときは「絶つ。」" },
+            { question: "生地をたつ", options: ["断つ", "裁つ", "絶つ"], answer: "裁つ", explanation: "布や紙を寸法に合わせて切るときは「裁つ。」" },
+            { question: "電源をたつ", options: ["断つ", "裁つ", "絶つ"], answer: "断つ", explanation: "つながっているものを切るときは「断つ。」" },
+            { question: "罪をおかす", options: ["犯す", "侵す", "冒す"], answer: "犯す", explanation: "法律・規則・罪に関係するときは「犯す。」" },
+            { question: "領土をおかす", options: ["犯す", "侵す", "冒す"], answer: "侵す", explanation: "他人の土地・権利・領域に入りこむときは「侵す。」" },
+            { question: "危険をおかす", options: ["犯す", "侵す", "冒す"], answer: "冒す", explanation: "危険や困難をあえて引き受けるときは「冒す。」" },
+            { question: "審議会にはかる", options: ["図る", "計る", "諮る"], answer: "諮る", explanation: "会議や人に意見を求めるときは「諮る。」" },
+            { question: "タイミングをはかる", options: ["図る", "計る", "諮る"], answer: "計る", explanation: "時間・時機・タイミングを考えるときは「計る。」" },
+            { question: "合理化をはかる", options: ["図る", "計る", "諮る"], answer: "図る", explanation: "計画して実現をめざすときは「図る。」" },
+            { question: "本をすすめる", options: ["進める", "薦める", "勧める"], answer: "薦める", explanation: "よいものとして紹介するときは「薦める。」" },
+            { question: "入会をすすめる", options: ["進める", "薦める", "勧める"], answer: "勧める", explanation: "相手に行動するよう働きかけるときは「勧める。」" },
+            { question: "運動習慣をすすめる", options: ["進める", "薦める", "勧める"], answer: "勧める", explanation: "相手に行動や習慣をすすめるときは「勧める。」" },
+            { question: "電話をかける", options: ["掛ける", "賭ける", "懸ける"], answer: "掛ける", explanation: "電話をする、物をぶら下げる、作用を加えるときは「掛ける。」" },
+            { question: "大金をかける", options: ["掛ける", "賭ける", "懸ける"], answer: "賭ける", explanation: "勝負や結果に金品を出すときは「賭ける。」" },
+            { question: "人生をかける", options: ["掛ける", "賭ける", "懸ける"], answer: "懸ける", explanation: "命・人生・名誉など大切なものを差し出す覚悟のときは「懸ける。」" },
+            { question: "荷物をおろす", options: ["下ろす", "降ろす", "卸す"], answer: "下ろす", explanation: "高い所や乗り物などから物を下に移すときは「下ろす。」" },
+            { question: "バスからおろす", options: ["下ろす", "降ろす", "卸す"], answer: "降ろす", explanation: "乗り物から人を出すときは「降ろす。」" },
+            { question: "商品をおろす", options: ["下ろす", "降ろす", "卸す"], answer: "卸す", explanation: "商品を問屋・小売店などに売り渡すときは「卸す。」" },
+            { question: "庭の芝をかる", options: ["刈る", "狩る"], answer: "刈る", explanation: "草・芝・髪などを切るときは「刈る。」" },
+            { question: "言葉をつつしむ", options: ["慎む", "謹む"], answer: "慎む", explanation: "言動を控えめにする、自制する意味では「慎む。」" },
+            { question: "学校におくれる", options: ["遅れる", "送れる"], answer: "遅れる", explanation: "時間に間に合わないときは「遅れる。」" },
+            { question: "渓流は流れがはやい", options: ["速い", "早い"], answer: "速い", explanation: "スピードがあるときは「速い。」" },
+            { question: "崖をのぼる", options: ["登る", "昇る"], answer: "登る", explanation: "山・崖・階段などを上へ進むときは「登る。」" },
+            { question: "病気がなおる", options: ["治る", "直る"], answer: "治る", explanation: "病気やけががよくなるときは「治る。」" },
+            { question: "体裁をととのえる", options: ["整える", "調える"], answer: "整える", explanation: "見た目・形・状態をきちんとする意味では「整える。」" },
+            { question: "幾何学をきわめる", options: ["究める", "極める"], answer: "究める", explanation: "学問や真理を深く研究する意味では「究める。」" },
+            { question: "彼のうた声が好きだ", options: ["歌", "唄"], answer: "歌", explanation: "一般的な「うた」や歌声は「歌。」" },
+            { question: "かた破りな行動", options: ["型", "形"], answer: "型", explanation: "決まった形式・パターンを破る意味なので「型破り。」" },
+            { question: "人間わざとは思えない", options: ["技", "業"], answer: "技", explanation: "技術や能力による行いは「技。」" },
+            { question: "あしの指を戸に挟む", options: ["足", "脚"], answer: "足", explanation: "足首から先、足の指は「足。」" },
+            { question: "かまでご飯を炊く", options: ["釜", "窯"], answer: "釜", explanation: "ご飯を炊く道具は「釜。」陶器などを焼く設備は「窯。」" },
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function startGame() {
+            document.getElementById("start-screen").style.display = "none";
+            document.getElementById("quiz-screen").style.display = "block";
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const currentQuestion = questions[currentQuestionIndex];
+            document.getElementById("question-number").textContent = currentQuestionIndex + 1;
+            document.getElementById("question").textContent = currentQuestion.question;
+
+            const optionsDiv = document.getElementById("options");
+            optionsDiv.innerHTML = '';
+
+            currentQuestion.options.forEach(option => {
+                const button = document.createElement("button");
+                button.className = "button";
+                button.textContent = option;
+                button.onclick = () => selectOption(option);
+                optionsDiv.appendChild(button);
+            });
+        }
+
+        function selectOption(selectedOption) {
+            const currentQuestion = questions[currentQuestionIndex];
+
+            if (selectedOption === currentQuestion.answer) {
+                score += 10;
+                alert("正解！モンスターに10ダメージを与えた！");
+            } else {
+                alert("不正解！" + currentQuestion.explanation);
+            }
+
+            currentQuestionIndex += 1;
+
+            if (currentQuestionIndex < questions.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById("quiz-screen").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            document.getElementById("score").textContent = score;
+            document.getElementById("correct-answers").textContent = (score / 10);
+            document.getElementById("accuracy").textContent = ((score / (questions.length * 10)) * 100).toFixed(2);
+        }
+
+        function retry() {
+            document.getElementById("result-screen").style.display = "none";
+            document.getElementById("start-screen").style.display = "block";
+        }
+    </script>
+
+</body>
+</html>
